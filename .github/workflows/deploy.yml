@@ -39,11 +39,12 @@ jobs:
 
       - name: Build static site
         working-directory: web
-        # Served from the custom domain br1an.tech at the root (see web/public/CNAME).
+        # For https://codjiabrian44-cpu.github.io/urban-grid-watch, configure-pages
+        # provides origin=https://codjiabrian44-cpu.github.io and base_path=/urban-grid-watch.
         env:
           ASTRO_TELEMETRY_DISABLED: '1'
-          PUBLIC_SITE_URL: https://br1an.tech
-          PUBLIC_BASE_PATH: /
+          PUBLIC_SITE_URL: ${{ steps.pages.outputs.origin }}
+          PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: npm run build
 
       - name: Upload Pages artifact
