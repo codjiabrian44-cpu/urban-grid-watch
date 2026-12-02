@@ -10,7 +10,7 @@ import {
   getRouteFor,
   type PageKey,
 } from '../data/site';
-import type { Lang } from '../utils/format';
+import { withBase, type Lang } from '../utils/format';
 
 interface Props {
   lang: Lang;
@@ -24,12 +24,63 @@ const ui = UI_COPY[lang];
 const currentHref = getRouteFor(pageKey, lang);
 const frHref = getRouteFor(pageKey, 'fr');
 const enHref = getRouteFor(pageKey, 'en');
-const toHreflangUrl = (path: string) => (Astro.site ? new URL(path, Astro.site).toString() : path);
+const toAbsoluteUrl = (path: string) => (Astro.site ? new URL(path, Astro.site).toString() : path);
+const canonicalUrl = toAbsoluteUrl(currentHref);
 const counterpartLang: Lang = lang === 'fr' ? 'en' : 'fr';
 const counterpartHref = getRouteFor(pageKey, counterpartLang);
 const { prev, next } = getNeighbors(pageKey, lang);
 const sourcesHref = getRouteFor('sources', lang);
 const homeHref = getRouteFor('home', lang);
+const homeUrl = toAbsoluteUrl(homeHref);
+const ogImageUrl = toAbsoluteUrl(withBase('/og-image.png'));
+const currentRoute = ROUTES.find((r) => r.key === pageKey);
+const pageNavLabel = currentRoute ? currentRoute.navLabel[lang] : title;
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${homeUrl}#website`,
+      url: homeUrl,
+      name: ui.siteTitle,
+      description: ui.siteSubtitle,
+      inLanguage: ['fr', 'en'],
+    },
+    {
+      '@type': pageKey === 'home' ? 'WebPage' : 'TechArticle',
+      '@id': `${canonicalUrl}#page`,
+      url: canonicalUrl,
+      name: title,
+      headline: title,
+      description,
+      inLanguage: lang,
+      image: ogImageUrl,
+      isPartOf: { '@id': `${homeUrl}#website` },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: ROUTES[0].navLabel[lang],
+          item: homeUrl,
+        },
+        ...(pageKey !== 'home'
+          ? [
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: pageNavLabel,
+                item: canonicalUrl,
+              },
+            ]
+          : []),
+      ],
+    },
+  ],
+};
 ---
 
 <!doctype html>
@@ -39,15 +90,40 @@ const homeHref = getRouteFor('home', lang);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="theme-color" content="#1A1512" />
     <link
       rel="icon"
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' fill='%231F4A4D' stroke='%23CFE3E0' stroke-width='2'/%3E%3C/svg%3E"
     />
-    <link rel="canonical" href={toHreflangUrl(currentHref)} />
-    <link rel="alternate" hreflang="fr" href={toHreflangUrl(frHref)} />
-    <link rel="alternate" hreflang="en" href={toHreflangUrl(enHref)} />
-    <link rel="alternate" hreflang="x-default" href={toHreflangUrl(frHref)} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang="fr" href={toAbsoluteUrl(frHref)} />
+    <link rel="alternate" hreflang="en" href={toAbsoluteUrl(enHref)} />
+    <link rel="alternate" hreflang="x-default" href={toAbsoluteUrl(frHref)} />
+
+    <meta property="og:type" content={pageKey === 'home' ? 'website' : 'article'} />
+    <meta property="og:site_name" content={ui.siteTitle} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content={lang === 'fr' ? 'fr_FR' : 'en_US'} />
+    <meta property="og:locale:alternate" content={lang === 'fr' ? 'en_US' : 'fr_FR'} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={title} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
     <script is:inline>
       (function () {
         try {

@@ -14,6 +14,11 @@ const canonicalFr = Astro.site ? new URL(frHref, Astro.site).toString() : frHref
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Failles invisibles — Cybersécurité des infrastructures urbaines</title>
+    <meta
+      name="description"
+      content="Dossier documentaire sur la cybersécurité des infrastructures urbaines et industrielles (OT/ICS) : vulnérabilités structurelles, études de cas et cadre de défense."
+    />
+    <meta name="robots" content="noindex, follow" />
     <link
       rel="icon"
       type="image/svg+xml"
@@ -21,6 +26,9 @@ const canonicalFr = Astro.site ? new URL(frHref, Astro.site).toString() : frHref
     />
     <meta http-equiv="refresh" content={`0; url=${frHref}`} />
     <link rel="canonical" href={canonicalFr} />
+    <link rel="alternate" hreflang="fr" href={canonicalFr} />
+    <link rel="alternate" hreflang="en" href={Astro.site ? new URL(enHref, Astro.site).toString() : enHref} />
+    <link rel="alternate" hreflang="x-default" href={canonicalFr} />
   </head>
   <body>
     <main class="wrap" style="padding-block: 5rem;">
